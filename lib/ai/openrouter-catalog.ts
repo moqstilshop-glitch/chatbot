@@ -1,5 +1,5 @@
-import { cache } from "react";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import { cache } from "react";
 
 export type CatalogModel = {
   id: string;
@@ -24,13 +24,13 @@ type OpenRouterModel = {
 
 export const getOpenRouterModels = cache(async (): Promise<CatalogModel[]> => {
   const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) throw new Error("OPENROUTER_API_KEY is not configured");
+  if (!apiKey) throw new Error("OpenRouter is not configured. Add OPENROUTER_API_KEY in Vercel → Project Settings → Environment Variables, then redeploy.");
 
   const response = await fetch("https://openrouter.ai/api/v1/models/user", {
     headers: { Authorization: `Bearer ${apiKey}` },
     next: { revalidate: 300 },
   });
-  if (!response.ok) throw new Error(`OpenRouter catalog returned ${response.status}`);
+  if (!response.ok) throw new Error(`OpenRouter model catalog request failed (${response.status}). Verify that OPENROUTER_API_KEY is valid and the account has model access.`);
 
   const payload = (await response.json()) as { data?: OpenRouterModel[] };
   return (payload.data ?? []).flatMap((model) => {
@@ -69,6 +69,6 @@ export async function getDefaultOpenRouterModel() {
 }
 
 export function createOpenRouterModel(modelId: string) {
-  if (!modelId.startsWith("openrouter/")) throw new Error("Unsupported model provider");
+  if (!modelId.startsWith("openrouter/")) throw new Error("Unsupported model provider. Choose a model listed in the model picker.");
   return createOpenRouter({ apiKey: process.env.OPENROUTER_API_KEY }).chat(modelId.slice("openrouter/".length));
 }
