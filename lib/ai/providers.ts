@@ -49,7 +49,7 @@ export function getLanguageModel(modelId: string) {
     return openrouter.languageModel(stripPrefix(modelId));
   }
 
-  return google.languageModel("gemini-4-hydrogen");
+  throw new Error(`Unsupported model: ${modelId}`);
 }
 
 export function getTitleModel() {
