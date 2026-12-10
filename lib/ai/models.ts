@@ -1,10 +1,10 @@
-export const DEFAULT_CHAT_MODEL = "google/gemini-4-hydrogen";
+export const DEFAULT_CHAT_MODEL = "openrouter/google/gemini-2.5-flash";
 
 export const titleModel = {
-  description: "Fast model for title generation",
-  id: "google/gemini-4-hydrogen",
-  name: "Gemini 4 Hydrogen",
-  provider: "google",
+  description: "Fast Gemini model for title generation",
+  id: "openrouter/google/gemini-2.5-flash",
+  name: "Gemini 2.5 Flash",
+  provider: "openrouter",
 };
 
 export type ModelCapabilities = {
@@ -25,12 +25,12 @@ export type ChatModel = {
 export const chatModels: ChatModel[] = [
   {
     description: "Fast Gemini model with vision and tools",
-    id: "google/gemini-4-hydrogen",
-    name: "Gemini 4 Hydrogen",
-    provider: "google",
+    id: "openrouter/google/gemini-2.5-flash",
+    name: "Gemini 2.5 Flash",
+    provider: "openrouter",
   },
   {
-    description: "OpenRouter fallback with text + tools",
+    description: "OpenRouter fallback with text and tools",
     id: "openrouter/deepseek/deepseek-chat",
     name: "DeepSeek Chat",
     provider: "openrouter",
@@ -49,26 +49,17 @@ export function getActiveModels(): ChatModel[] {
   return chatModels;
 }
 
-export const allowedModelIds = new Set(chatModels.map((m) => m.id));
-
-export const modelsByProvider = chatModels.reduce(
-  (acc, model) => {
-    if (!acc[model.provider]) {
-      acc[model.provider] = [];
-    }
-    acc[model.provider].push(model);
-    return acc;
-  },
-  {} as Record<string, ChatModel[]>
-);
+export const allowedModelIds = new Set(chatModels.map((model) => model.id));
 
 export type ModelAvailability = "healthy" | "impacted" | "unknown";
 
-export async function getCapabilities(): Promise<
-  Record<string, ModelCapabilities>
-> {
+export async function getCapabilities(): Promise<Record<string, ModelCapabilities>> {
   return {
-    "google/gemini-4-hydrogen": { reasoning: true, tools: true, vision: true },
+    "openrouter/google/gemini-2.5-flash": {
+      reasoning: true,
+      tools: true,
+      vision: true,
+    },
     "openrouter/deepseek/deepseek-chat": {
       reasoning: true,
       tools: true,
@@ -82,18 +73,19 @@ export async function getCapabilities(): Promise<
   };
 }
 
-export async function getAllGatewayModels(): Promise<
+export async function getAvailableModels(): Promise<
   Array<ChatModel & { capabilities: ModelCapabilities }>
 > {
   const capabilities = await getCapabilities();
 
   return chatModels.map((model) => ({
     ...model,
-    capabilities: capabilities[model.id] ?? {
-      reasoning: false,
-      tools: false,
-      vision: false,
-    },
+    capabilities:
+      capabilities[model.id] ?? {
+        reasoning: false,
+        tools: false,
+        vision: false,
+      },
   }));
 }
 

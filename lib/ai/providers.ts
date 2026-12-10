@@ -1,12 +1,7 @@
 import { customProvider } from "ai";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { isTestEnvironment } from "../constants";
 import { titleModel } from "./models";
-
-const google = createGoogleGenerativeAI({
-  apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-});
 
 const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
@@ -24,16 +19,12 @@ export const myProvider = isTestEnvironment
     })()
   : null;
 
-function isGoogleModel(modelId: string) {
-  return modelId.startsWith("google/");
-}
-
 function isOpenRouterModel(modelId: string) {
   return modelId.startsWith("openrouter/");
 }
 
 function stripPrefix(modelId: string) {
-  return modelId.replace(/^google\//, "").replace(/^openrouter\//, "");
+  return modelId.replace(/^openrouter\//, "");
 }
 
 export function getLanguageModel(modelId: string) {
@@ -41,12 +32,8 @@ export function getLanguageModel(modelId: string) {
     return myProvider.languageModel(modelId);
   }
 
-  if (isGoogleModel(modelId)) {
-    return google.languageModel(stripPrefix(modelId));
-  }
-
   if (isOpenRouterModel(modelId)) {
-    return openrouter.languageModel(stripPrefix(modelId));
+    return openrouter.chat(stripPrefix(modelId));
   }
 
   throw new Error(`Unsupported model: ${modelId}`);
@@ -57,5 +44,5 @@ export function getTitleModel() {
     return myProvider.languageModel("title-model");
   }
 
-  return google.languageModel(titleModel.id.replace(/^google\//, ""));
+  return openrouter.chat(titleModel.id.replace(/^openrouter\//, ""));
 }

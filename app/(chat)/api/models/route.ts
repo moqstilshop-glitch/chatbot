@@ -1,4 +1,4 @@
-import { getAllGatewayModels, getCapabilities, isDemo } from "@/lib/ai/models";
+import { getAvailableModels, getCapabilities, isDemo } from "@/lib/ai/models";
 
 export async function GET() {
   const headers = {
@@ -8,9 +8,12 @@ export async function GET() {
   const curatedCapabilities = await getCapabilities();
 
   if (isDemo) {
-    const models = await getAllGatewayModels();
+    const models = await getAvailableModels();
     const capabilities = Object.fromEntries(
-      models.map((m) => [m.id, curatedCapabilities[m.id] ?? m.capabilities])
+      models.map((model) => [
+        model.id,
+        curatedCapabilities[model.id] ?? model.capabilities,
+      ])
     );
 
     return Response.json({ capabilities, models }, { headers });

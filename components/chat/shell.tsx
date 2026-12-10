@@ -1,16 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { useEffect, useRef, useState } from "react";
 import { useActiveChat } from "@/hooks/use-active-chat";
 import {
   initialArtifactData,
@@ -44,13 +34,9 @@ export function ChatShell() {
     votes,
     currentModelId,
     setCurrentModelId,
-    showCreditCardAlert,
-    setShowCreditCardAlert,
   } = useActiveChat();
 
-  const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(
-    null
-  );
+  const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const isArtifactVisible = useArtifactSelector((state) => state.isVisible);
   const { setArtifact } = useArtifact();
@@ -69,46 +55,33 @@ export function ChatShell() {
     }
   }, [chatId, setArtifact]);
 
-  const handleEditMessage = useCallback(
-    (msg: ChatMessage) => {
-      const text = msg.parts
-        ?.filter((p) => p.type === "text")
-        .map((p) => p.text)
-        .join("");
-      setInput(text ?? "");
-      setEditingMessage(msg);
-    },
-    [setInput]
-  );
+  const handleEditMessage = (message: ChatMessage) => {
+    const text = message.parts
+      ?.filter((part) => part.type === "text")
+      .map((part) => part.text)
+      .join("");
+    setInput(text ?? "");
+    setEditingMessage(message);
+  };
 
-  const handleCancelEdit = useCallback(() => {
+  const handleCancelEdit = () => {
     setEditingMessage(null);
     setInput("");
-  }, [setInput]);
+  };
 
-  const handleSendEditedMessage = useCallback(async () => {
-    if (!editingMessage) {
-      return;
-    }
+  const handleSendEditedMessage = async () => {
+    if (!editingMessage) return;
 
-    const msg = editingMessage;
+    const message = editingMessage;
     setEditingMessage(null);
     await submitEditedMessage({
-      message: msg,
+      message,
       regenerate,
       setMessages,
       text: input,
     });
     setInput("");
-  }, [editingMessage, input, regenerate, setInput, setMessages]);
-
-  const handleActivateGateway = useCallback(() => {
-    window.open(
-      "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai%3Fmodal%3Dadd-credit-card",
-      "_blank"
-    );
-    window.location.href = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/`;
-  }, []);
+  };
 
   return (
     <>
@@ -154,9 +127,7 @@ export function ChatShell() {
                   onModelChange={setCurrentModelId}
                   selectedModelId={currentModelId}
                   selectedVisibilityType={visibilityType}
-                  sendMessage={
-                    editingMessage ? handleSendEditedMessage : sendMessage
-                  }
+                  sendMessage={editingMessage ? handleSendEditedMessage : sendMessage}
                   setAttachments={setAttachments}
                   setInput={setInput}
                   setMessages={setMessages}
@@ -189,28 +160,6 @@ export function ChatShell() {
       </div>
 
       <DataStreamHandler />
-
-      <AlertDialog
-        onOpenChange={setShowCreditCardAlert}
-        open={showCreditCardAlert}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Activate AI Gateway</AlertDialogTitle>
-            <AlertDialogDescription>
-              This application requires{" "}
-              {process.env.NODE_ENV === "production" ? "the owner" : "you"} to
-              activate Vercel AI Gateway.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleActivateGateway}>
-              Activate
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

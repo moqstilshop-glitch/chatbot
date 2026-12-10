@@ -1,0 +1,2 @@
+  showCreditCardAlert: boolean;
+  setShowCreditCardAlert: Dispatch<SetStateAction<boolean>>;
