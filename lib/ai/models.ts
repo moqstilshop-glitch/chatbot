@@ -1,14 +1,14 @@
-export type OpenRouterModelPricing = {
-  completion?: string;
-  image?: string;
-  prompt?: string;
-  request?: string;
-};
-
 export type ModelCapabilities = {
   tools: boolean;
   vision: boolean;
   reasoning: boolean;
+};
+
+export type ModelPricing = {
+  completion?: string;
+  image?: string;
+  prompt?: string;
+  request?: string;
 };
 
 export type ChatModel = {
@@ -18,38 +18,28 @@ export type ChatModel = {
   description: string;
   contextLength?: number;
   isFree?: boolean;
-  pricing?: OpenRouterModelPricing;
+  pricing?: ModelPricing;
   reasoningEffort?: "none" | "minimal" | "low" | "medium" | "high";
   capabilities?: ModelCapabilities;
 };
 
+// This is only a fallback when OpenRouter's catalog is unreachable.
 export const DEFAULT_CHAT_MODEL = "openrouter/google/gemini-2.5-flash";
 
 export const titleModel = {
-  description: "Fast Gemini model for title generation",
-  id: "openrouter/google/gemini-2.5-flash",
-  name: "Gemini 2.5 Flash",
+  description: "Fast model for title generation",
+  id: DEFAULT_CHAT_MODEL,
+  name: "Default OpenRouter model",
   provider: "openrouter",
 };
 
 export const chatModels: ChatModel[] = [
   {
-    description: "Fast Gemini model with vision and tools",
-    id: "openrouter/google/gemini-2.5-flash",
-    name: "Gemini 2.5 Flash",
+    description: "OpenRouter model; actual availability is loaded from OpenRouter",
+    id: DEFAULT_CHAT_MODEL,
+    name: "Default OpenRouter model",
     provider: "openrouter",
-  },
-  {
-    description: "OpenRouter fallback with text and tools",
-    id: "openrouter/deepseek/deepseek-chat",
-    name: "DeepSeek Chat",
-    provider: "openrouter",
-  },
-  {
-    description: "OpenRouter vision-capable model",
-    id: "openrouter/qwen/qwen2.5-vl-72b-instruct",
-    name: "Qwen2.5 VL 72B Instruct",
-    provider: "openrouter",
+    capabilities: { reasoning: false, tools: true, vision: false },
   },
 ];
 
@@ -59,27 +49,26 @@ export function getActiveModels(): ChatModel[] {
   return chatModels;
 }
 
-export const allowedModelIds = new Set(chatModels.map((model) => model.id));
+// OpenRouter IDs are validated against the authenticated catalog at request time.
+export const allowedModelIds = new (class extends Set<string> {
+  override has(modelId: string) {
+    return super.has(modelId) || modelId.startsWith("openrouter/");
+  }
+})(chatModels.map((model) => model.id));
 
 export type ModelAvailability = "healthy" | "impacted" | "unknown";
 
 export async function getCapabilities(): Promise<Record<string, ModelCapabilities>> {
-  const capabilities: Record<string, ModelCapabilities> = {};
-  for (const model of chatModels) {
-    capabilities[model.id] = model.capabilities ?? {
-      reasoning: false,
-      tools: true,
-      vision: model.id.includes("gemini") || model.id.includes("qwen") || model.id.includes("vision"),
-    };
-  }
-  return capabilities;
+  return Object.fromEntries(
+    chatModels.map((model) => [model.id, model.capabilities ?? { reasoning: false, tools: false, vision: false }])
+  );
 }
 
 export async function getAvailableModels(): Promise<Array<ChatModel & { capabilities: ModelCapabilities }>> {
   const capabilities = await getCapabilities();
   return chatModels.map((model) => ({
     ...model,
-    capabilities: capabilities[model.id] ?? { reasoning: false, tools: true, vision: false },
+    capabilities: capabilities[model.id] ?? { reasoning: false, tools: false, vision: false },
   }));
 }
 

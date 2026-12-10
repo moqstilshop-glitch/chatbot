@@ -1,0 +1,15 @@
+  const { data: modelCatalog } = useSWR<{ models?: { id: string; isFree?: boolean; capabilities?: { tools: boolean; vision: boolean } }[]; defaultModelId?: string }>(
+    `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/models`,
+    fetcher,
+    { revalidateOnFocus: false, dedupingInterval: 300_000 }
+  );
+  useEffect(() => {
+    const available = modelCatalog?.models ?? [];
+    if (available.length === 0) return;
+    if (available.some((model) => model.id === currentModelId)) return;
+    const preferred = available.find((model) => model.isFree && model.capabilities?.tools && model.capabilities?.vision)
+      ?? available.find((model) => model.isFree && model.capabilities?.tools)
+      ?? available.find((model) => model.capabilities?.tools)
+      ?? available[0];
+    if (preferred) setCurrentModelId(preferred.id);
+  }, [modelCatalog, currentModelId]);
