@@ -1,10 +1,20 @@
-export const DEFAULT_CHAT_MODEL = "openrouter/google/gemini-2.5-flash";
+export type OpenRouterModelPricing = {
+  completion?: string;
+  image?: string;
+  prompt?: string;
+  request?: string;
+};
 
-export const titleModel = {
-  description: "Fast Gemini model for title generation",
-  id: "openrouter/google/gemini-2.5-flash",
-  name: "Gemini 2.5 Flash",
-  provider: "openrouter",
+export type ChatModel = {
+  id: string;
+  name: string;
+  provider: string;
+  description: string;
+  contextLength?: number;
+  isFree?: boolean;
+  pricing?: OpenRouterModelPricing;
+  reasoningEffort?: "none" | "minimal" | "low" | "medium" | "high";
+  capabilities?: ModelCapabilities;
 };
 
 export type ModelCapabilities = {
@@ -13,13 +23,13 @@ export type ModelCapabilities = {
   reasoning: boolean;
 };
 
-export type ChatModel = {
-  id: string;
-  name: string;
-  provider: string;
-  description: string;
-  reasoningEffort?: "none" | "minimal" | "low" | "medium" | "high";
-  capabilities?: ModelCapabilities;
+export const DEFAULT_CHAT_MODEL = "openrouter/google/gemini-2.5-flash";
+
+export const titleModel = {
+  description: "Fast Gemini model for title generation",
+  id: "openrouter/google/gemini-2.5-flash",
+  name: "Gemini 2.5 Flash",
+  provider: "openrouter",
 };
 
 export const chatModels: ChatModel[] = [
@@ -55,21 +65,9 @@ export type ModelAvailability = "healthy" | "impacted" | "unknown";
 
 export async function getCapabilities(): Promise<Record<string, ModelCapabilities>> {
   return {
-    "openrouter/google/gemini-2.5-flash": {
-      reasoning: true,
-      tools: true,
-      vision: true,
-    },
-    "openrouter/deepseek/deepseek-chat": {
-      reasoning: true,
-      tools: true,
-      vision: false,
-    },
-    "openrouter/qwen/qwen2.5-vl-72b-instruct": {
-      reasoning: false,
-      tools: true,
-      vision: true,
-    },
+    "openrouter/google/gemini-2.5-flash": { reasoning: true, tools: true, vision: true },
+    "openrouter/deepseek/deepseek-chat": { reasoning: true, tools: true, vision: false },
+    "openrouter/qwen/qwen2.5-vl-72b-instruct": { reasoning: false, tools: true, vision: true },
   };
 }
 
@@ -88,8 +86,6 @@ export async function getAvailableModels(): Promise<
   }));
 }
 
-export async function getModelAvailability(
-  modelId: string
-): Promise<ModelAvailability> {
+export async function getModelAvailability(modelId: string): Promise<ModelAvailability> {
   return allowedModelIds.has(modelId) ? "healthy" : "unknown";
 }
