@@ -1,28 +1,14 @@
-import "server-only";
+import { getTextFromMessage } from "@/lib/ai/utils";
+import { getTitleModel } from "@/lib/ai/models";
+import { generateText } from "ai";
 
-import { generateText, type UIMessage } from "ai";
-import { titleModel } from "@/lib/ai/models";
-import { titlePrompt } from "@/lib/ai/prompts";
-import { getTitleModel } from "@/lib/ai/providers";
-import { getTextFromMessage } from "@/lib/utils";
+const MAX_TITLE_PROMPT_LENGTH = 400;
 
-const MAX_TITLE_PROMPT_LENGTH = 2000;
-
-export async function generateTitleFromUserMessage({
-  message,
-}: {
-  message: UIMessage;
-}) {
+export async function generateTitle(message: string) {
   const { text } = await generateText({
-    instructions: titlePrompt,
     model: getTitleModel(),
     prompt: getTextFromMessage(message).slice(0, MAX_TITLE_PROMPT_LENGTH),
-    providerOptions: {
-      gateway: { order: titleModel.gatewayOrder },
-    },
   });
-  return text
-    .replace(/^[#*"\s]+/, "")
-    .replace(/["]+$/, "")
-    .trim();
+
+  return text;
 }
