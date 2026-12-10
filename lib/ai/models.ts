@@ -77,7 +77,6 @@ export async function getAvailableModels(): Promise<
   Array<ChatModel & { capabilities: ModelCapabilities }>
 > {
   const capabilities = await getCapabilities();
-
   return chatModels.map((model) => ({
     ...model,
     capabilities:

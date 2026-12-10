@@ -18,7 +18,6 @@ export type Surface =
   | "suggestions";
 
 export type ErrorCode = `${ErrorType}:${Surface}`;
-
 export type ErrorVisibility = "response" | "log" | "none";
 
 export const visibilityBySurface: Record<Surface, ErrorVisibility> = {
@@ -41,15 +40,10 @@ export class ChatbotError extends Error {
   constructor(errorCode: ErrorCode, cause?: string | ErrorOptions) {
     const message = getMessageByErrorCode(errorCode);
     const options = typeof cause === "string" ? undefined : cause;
-
     super(message, options);
-
     const [type, surface] = errorCode.split(":");
-
     this.type = type as ErrorType;
-    if (typeof cause === "string") {
-      this.cause = cause;
-    }
+    if (typeof cause === "string") this.cause = cause;
     this.surface = surface as Surface;
     this.statusCode = getStatusCodeByType(this.type);
   }
@@ -57,7 +51,6 @@ export class ChatbotError extends Error {
   toResponse() {
     const code: ErrorCode = `${this.type}:${this.surface}`;
     const visibility = visibilityBySurface[this.surface];
-
     const { message, cause, statusCode } = this;
 
     if (visibility === "log") {

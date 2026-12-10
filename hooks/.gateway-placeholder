@@ -1,2 +1,1 @@
-  showCreditCardAlert: boolean;
-  setShowCreditCardAlert: Dispatch<SetStateAction<boolean>>;
+// Reserved for provider migration cleanup.
