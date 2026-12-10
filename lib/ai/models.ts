@@ -5,6 +5,12 @@ export type OpenRouterModelPricing = {
   request?: string;
 };
 
+export type ModelCapabilities = {
+  tools: boolean;
+  vision: boolean;
+  reasoning: boolean;
+};
+
 export type ChatModel = {
   id: string;
   name: string;
@@ -15,12 +21,6 @@ export type ChatModel = {
   pricing?: OpenRouterModelPricing;
   reasoningEffort?: "none" | "minimal" | "low" | "medium" | "high";
   capabilities?: ModelCapabilities;
-};
-
-export type ModelCapabilities = {
-  tools: boolean;
-  vision: boolean;
-  reasoning: boolean;
 };
 
 export const DEFAULT_CHAT_MODEL = "openrouter/google/gemini-2.5-flash";
@@ -64,25 +64,22 @@ export const allowedModelIds = new Set(chatModels.map((model) => model.id));
 export type ModelAvailability = "healthy" | "impacted" | "unknown";
 
 export async function getCapabilities(): Promise<Record<string, ModelCapabilities>> {
-  return {
-    "openrouter/google/gemini-2.5-flash": { reasoning: true, tools: true, vision: true },
-    "openrouter/deepseek/deepseek-chat": { reasoning: true, tools: true, vision: false },
-    "openrouter/qwen/qwen2.5-vl-72b-instruct": { reasoning: false, tools: true, vision: true },
-  };
+  const capabilities: Record<string, ModelCapabilities> = {};
+  for (const model of chatModels) {
+    capabilities[model.id] = model.capabilities ?? {
+      reasoning: false,
+      tools: true,
+      vision: model.id.includes("gemini") || model.id.includes("qwen") || model.id.includes("vision"),
+    };
+  }
+  return capabilities;
 }
 
-export async function getAvailableModels(): Promise<
-  Array<ChatModel & { capabilities: ModelCapabilities }>
-> {
+export async function getAvailableModels(): Promise<Array<ChatModel & { capabilities: ModelCapabilities }>> {
   const capabilities = await getCapabilities();
   return chatModels.map((model) => ({
     ...model,
-    capabilities:
-      capabilities[model.id] ?? {
-        reasoning: false,
-        tools: false,
-        vision: false,
-      },
+    capabilities: capabilities[model.id] ?? { reasoning: false, tools: true, vision: false },
   }));
 }
 

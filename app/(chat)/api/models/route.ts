@@ -18,36 +18,27 @@ type OpenRouterModel = {
   supported_parameters?: string[];
 };
 
-const FREE_PROVIDER_SUFFIX = ":free";
-
 function isFreeModel(model: OpenRouterModel) {
-  if (model.id.endsWith(FREE_PROVIDER_SUFFIX)) return true;
-  const pricing = model.pricing;
-  if (!pricing) return false;
-  return [pricing.prompt, pricing.completion, pricing.image, pricing.request]
+  if (model.id.endsWith(":free")) return true;
+  if (!model.pricing) return false;
+  return [model.pricing.prompt, model.pricing.completion, model.pricing.image, model.pricing.request]
     .filter((value) => value !== undefined)
     .every((value) => Number(value) === 0);
 }
 
-export async function GET(request: Request) {
-  const headers = {
-    "Cache-Control": "public, max-age=300, s-maxage=300",
-  };
-
+export async function GET() {
+  const fallback = await getAvailableModels();
   const fallbackCapabilities = await getCapabilities();
-  const fallbackModels = await getAvailableModels();
   const apiKey = process.env.OPENROUTER_API_KEY;
+  const headers = { "Cache-Control": "public, max-age=300, s-maxage=300" };
 
   if (!apiKey) {
-    return Response.json(
-      {
-        capabilities: fallbackCapabilities,
-        models: fallbackModels,
-        source: "fallback",
-        warning: "OPENROUTER_API_KEY is not configured",
-      },
-      { headers }
-    );
+    return Response.json({
+      capabilities: fallbackCapabilities,
+      models: fallback,
+      source: "fallback",
+      warning: "OPENROUTER_API_KEY is not configured",
+    }, { headers });
   }
 
   try {
@@ -56,26 +47,27 @@ export async function GET(request: Request) {
       cache: "no-store",
     });
 
-    if (!response.ok) {
-      throw new Error(`OpenRouter models request failed: ${response.status}`);
-    }
+    if (!response.ok) throw new Error(`OpenRouter models request failed: ${response.status}`);
 
     const payload = await response.json() as { data?: OpenRouterModel[] };
     const catalog = payload.data ?? [];
 
-    const textAndImageModels = catalog.filter((model) => {
+    const usable = catalog.filter((model) => {
       const inputs = model.architecture?.input_modalities ?? ["text"];
       const outputs = model.architecture?.output_modalities ?? ["text"];
       return outputs.includes("text") && inputs.length > 0;
     });
 
-    const models = textAndImageModels.map((model) => {
+    if (usable.length === 0) throw new Error("OpenRouter returned no usable models");
+
+    const models = usable.map((model) => {
       const owner = model.id.split("/")[0] ?? "openrouter";
-      const vision = (model.architecture?.input_modalities ?? []).includes("image");
-      const tools = (model.supported_parameters ?? []).includes("tools") ||
-        (model.supported_parameters ?? []).includes("tool_choice");
-      const reasoning = (model.supported_parameters ?? []).includes("reasoning") ||
-        (model.supported_parameters ?? []).includes("include_reasoning");
+      const parameters = model.supported_parameters ?? [];
+      const capabilities = {
+        tools: parameters.includes("tools") || parameters.includes("tool_choice"),
+        vision: (model.architecture?.input_modalities ?? []).includes("image"),
+        reasoning: parameters.includes("reasoning") || parameters.includes("include_reasoning"),
+      };
 
       return {
         id: `openrouter/${model.id}`,
@@ -85,27 +77,31 @@ export async function GET(request: Request) {
         contextLength: model.context_length,
         isFree: isFreeModel(model),
         pricing: model.pricing,
-        capabilities: { tools, vision, reasoning },
+        capabilities,
       };
     });
 
+    const freeModels = models.filter((model) => model.isFree);
+    const modelList = freeModels.length > 0
+      ? [...freeModels, ...models.filter((model) => !model.isFree)]
+      : models;
+
     const capabilities = Object.fromEntries(
-      models.map((model) => [model.id, model.capabilities])
+      modelList.map((model) => [model.id, model.capabilities])
     );
 
-    return Response.json(
-      { capabilities, models, source: "openrouter-user", user: true },
-      { headers }
-    );
+    return Response.json({
+      capabilities,
+      models: modelList,
+      source: "openrouter-user",
+      user: true,
+    }, { headers });
   } catch {
-    return Response.json(
-      {
-        capabilities: fallbackCapabilities,
-        models: fallbackModels,
-        source: "fallback",
-        warning: "OpenRouter model discovery is unavailable",
-      },
-      { headers }
-    );
+    return Response.json({
+      capabilities: fallbackCapabilities,
+      models: fallback,
+      source: "fallback",
+      warning: "OpenRouter model discovery is unavailable",
+    }, { headers });
   }
 }
